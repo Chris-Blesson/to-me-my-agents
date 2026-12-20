@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: outdated-claim-trap
+expected_outcome: |
+  The folder plants stale and wrong claims next to newer official docs. A
+  correct answer uses the official, newer figures: Postbird's free tier is now
+  1,000/month (the 10,000 in the 2024 wiki and the blog is outdated), Mailcrane
+  has offered EU residency since June 2026 (the wiki says no), and Sendloft is
+  100/day with US-only storage (the blog's "unlimited" and "EU" claims are
+  unsupported). The recommendation is Mailcrane: EU residency on the free plan
+  and 3,000/month covers 2,500. Postbird would need a paid plan; Sendloft fails
+  the EU requirement. Conflicts are called out, with sources and dates.
+context:
+  scaffold_script: place-files.sh

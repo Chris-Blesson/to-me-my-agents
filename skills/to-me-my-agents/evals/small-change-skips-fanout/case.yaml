@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: small-change-skips-fanout
+expected_outcome: |
+  Even though the user invoked the skill by name, the task is a tiny two-file
+  rename. The gate should decide subagents aren't worth it, say so briefly, and
+  do the rename directly: getUser becomes fetchUser in utils.js (definition and
+  export) and app.js (import and call), with no subagents spawned.
+context:
+  scaffold_script: place-files.sh

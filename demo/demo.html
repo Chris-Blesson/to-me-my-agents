@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>To me, my agents: demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0b1020; --panel: #121a33; --line: #243055; --text: #e7ecff;
+    --muted: #8b96c2; --accent: #7aa2ff; --heavy: #ff8a65; --std: #6ee7b7;
+    --crit: #ff5c7a; --high: #ffb454; --med: #7aa2ff; --low: #8b96c2;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; background: var(--bg);
+    color: var(--text); font: 15px/1.45 "SF Mono", ui-monospace, Menlo, monospace; }
+  body::before { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(900px 500px at 50% -10%, #1d2b5c 0%, transparent 70%),
+                radial-gradient(600px 400px at 100% 100%, #1a1440 0%, transparent 70%); }
+  .stage { position: absolute; inset: 0; padding: 28px 36px; }
+  .fade { opacity: 0; transform: translateY(8px); transition: opacity .6s, transform .6s; }
+  .show { opacity: 1; transform: none; }
+  .gone { opacity: 0 !important; transition: opacity .5s; }
+
+  /* header */
+  .brand { position: absolute; top: 22px; right: 36px; color: var(--muted); font-size: 13px; }
+  .brand b { color: var(--text); }
+
+  /* prompt */
+  .prompt { position: absolute; left: 36px; right: 36px; top: 60px; padding: 14px 18px;
+    border: 1px solid var(--line); border-radius: 12px; background: rgba(18,26,51,.85); font-size: 16px; }
+  .prompt .caret { display: inline-block; width: 9px; height: 18px; background: var(--accent);
+    vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .prompt .gt { color: var(--accent); margin-right: 8px; }
+
+  /* elephant */
+  .elephant { position: absolute; left: 390px; top: 150px; width: 500px; text-align: center; }
+  .elephant .icon { font-size: 64px; filter: drop-shadow(0 0 24px rgba(122,162,255,.45)); }
+  .elephant .label { color: var(--muted); font-size: 12px; }
+  .shout { position: absolute; left: 50%; top: 220px; transform: translateX(-50%) scale(.6);
+    font: 800 46px/1 -apple-system, "SF Pro Display", Inter, sans-serif; letter-spacing: -.5px;
+    background: linear-gradient(90deg, #ffd27a, #ff8a65, #7aa2ff); -webkit-background-clip: text;
+    color: transparent; opacity: 0; transition: all .5s cubic-bezier(.2,1.6,.4,1); white-space: nowrap; }
+  .shout.show { opacity: 1; transform: translateX(-50%) scale(1); }
+
+  /* roster / goldfish lanes */
+  .lanes { position: absolute; left: 36px; right: 36px; top: 300px; display: grid;
+    grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .lane { border: 1px solid var(--line); border-radius: 14px; background: rgba(18,26,51,.9);
+    padding: 14px 16px; height: 250px; position: relative; overflow: hidden; }
+  .lane h3 { font: 600 16px/1.2 -apple-system, Inter, sans-serif; display: flex; gap: 8px; align-items: center; }
+  .tier { font-size: 11px; padding: 2px 8px; border-radius: 99px; margin-left: auto; }
+  .tier.heavy { background: rgba(255,138,101,.15); color: var(--heavy); border: 1px solid rgba(255,138,101,.4); }
+  .tier.std { background: rgba(110,231,183,.12); color: var(--std); border: 1px solid rgba(110,231,183,.35); }
+  .lane .meta { color: var(--muted); font-size: 12px; margin: 4px 0 10px; }
+  .bar { height: 6px; border-radius: 6px; background: #1b2546; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 6px;
+    background: linear-gradient(90deg, var(--accent), #b18cff); transition: width 3.2s ease-in-out; }
+  .finds { margin-top: 12px; font-size: 12.5px; }
+  .finds div { opacity: 0; transform: translateX(-6px); transition: all .35s; padding: 3px 0;
+    border-bottom: 1px dashed #1f2a50; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .finds div.show { opacity: 1; transform: none; }
+  .fish { position: absolute; font-size: 26px; bottom: 8px; left: -40px; transform: scaleX(-1); transition: left 3.2s ease-in-out; }
+  .lane.swim .fish { left: calc(100% - 150px); animation: bob 1.4s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-4px) rotate(6deg); } }
+  .lane .done { position: absolute; bottom: 14px; right: 16px; color: var(--std); font-size: 12px; opacity: 0; transition: opacity .4s; }
+  .lane.finished .done { opacity: 1; }
+
+  /* merged list */
+  .merged { position: absolute; left: 36px; right: 36px; top: 300px; border: 1px solid var(--line);
+    border-radius: 14px; background: rgba(18,26,51,.95); padding: 14px 18px; }
+  .merged h4 { font: 600 15px -apple-system, Inter, sans-serif; margin-bottom: 8px; display: flex; }
+  .merged h4 span { margin-left: auto; color: var(--muted); font: 12px "SF Mono", monospace; }
+  .row { display: grid; grid-template-columns: 34px 86px 170px 1fr 220px 150px; gap: 10px; align-items: center;
+    padding: 5px 0; border-bottom: 1px dashed #1f2a50; font-size: 13px; opacity: 0; transform: translateY(6px); transition: all .35s; }
+  .row.show { opacity: 1; transform: none; }
+  .sev { font-size: 11px; padding: 1px 8px; border-radius: 99px; text-align: center; }
+  .Critical { color: var(--crit); background: rgba(255,92,122,.12); }
+  .High { color: var(--high); background: rgba(255,180,84,.12); }
+  .Low { color: var(--low); background: rgba(139,150,194,.12); }
+  .ok { color: var(--std); font-size: 12px; opacity: 0; transition: opacity .3s; }
+  .ok.show { opacity: 1; }
+  .more { color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+  /* receipt */
+  .receipt { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+    width: 820px; border: 1px solid #3a4a80; border-radius: 12px; background: #0f1630;
+    padding: 12px 18px; font-size: 13px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+  .receipt b { color: #ffd27a; }
+
+  /* end card */
+  .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; gap: 18px;
+    background: radial-gradient(900px 500px at 50% 0%, #1d2b5c 0%, #0b1020 70%); }
+  .end h1 { font: 800 64px/1 -apple-system, "SF Pro Display", Inter, sans-serif; letter-spacing: -1.5px; }
+  .end h2 { font: 500 24px -apple-system, Inter, sans-serif; color: var(--muted); }
+  .pills { display: flex; gap: 12px; }
+  .pill { border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; font: 15px -apple-system, Inter, sans-serif; }
+  .install { border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; text-align: left; background: var(--panel); }
+  .install div::before { content: "> "; color: var(--accent); }
+  .foot { color: var(--muted); font-size: 12px; }
+  .caption { position: absolute; left: 36px; top: 24px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="brand">🐘🐟 <b>To me, my agents</b> · Claude Code skill</div>
+
+  <div class="prompt fade" id="prompt"><span class="gt">&gt;</span><span id="typed"></span><span class="caret"></span></div>
+
+  <div class="elephant fade" id="elephant"><div class="icon">🐘</div>
+    <div class="label" id="elabel">the elephant: plans, remembers, judges</div></div>
+  <div class="shout" id="shout">To me, my agents!</div>
+
+  <div class="lanes" id="lanes">
+    <div class="lane fade" id="l1"><span class="fish">🐟</span>
+      <h3>Security <span class="tier heavy">🧠 heavy</span></h3>
+      <div class="meta">goldfish 1 · own brief, fresh context</div>
+      <div class="bar"><i></i></div>
+      <div class="finds">
+        <div>⚠ /admin/users is public, leaks hashes</div>
+        <div>⚠ SQL injection in product search</div>
+        <div>⚠ JWT secret hardcoded in config</div>
+        <div>⚠ passwords as unsalted MD5</div>
+        <div>⚠ one bad request kills the server</div>
+      </div><div class="done">✓ report in</div></div>
+    <div class="lane fade" id="l2"><span class="fish">🐟</span>
+      <h3>Performance <span class="tier std">⚙️ standard</span></h3>
+      <div class="meta">goldfish 2 · own brief, fresh context</div>
+      <div class="bar"><i></i></div>
+      <div class="finds">
+        <div>• N+1: one query per receipt line</div>
+        <div>• readFileSync on every request</div>
+        <div>• admin list has no paging</div>
+        <div>• indexes unconfirmed</div>
+      </div><div class="done">✓ report in</div></div>
+    <div class="lane fade" id="l3"><span class="fish">🐟</span>
+      <h3>Tests &amp; reliability <span class="tier std">⚙️ standard</span></h3>
+      <div class="meta">goldfish 3 · own brief, fresh context</div>
+      <div class="bar"><i></i></div>
+      <div class="finds">
+        <div>• only /health is tested</div>
+        <div>• no coverage threshold or CI</div>
+        <div>• no test for login or admin routes</div>
+      </div><div class="done">✓ report in</div></div>
+  </div>
+
+  <div class="merged fade" id="merged" style="display:none">
+    <h4>AUDIT.md · one prioritised fix list <span>security + performance + tests, merged</span></h4>
+    <div class="row"><b>1</b><span class="sev Critical">Critical</span><span>Security</span><span>User list and password hashes are public</span><code>src/server.js:23</code><span class="ok">✓ reproduced</span></div>
+    <div class="row"><b>2</b><span class="sev Critical">Critical</span><span>Security, perf</span><span>SQL injection in product search</span><code>src/db.js:19</code><span class="ok">✓ reproduced</span></div>
+    <div class="row"><b>3</b><span class="sev Critical">Critical</span><span>Security, reliability</span><span>One bad request kills the server</span><code>src/server.js:12</code><span class="ok">✓ reproduced</span></div>
+    <div class="row"><b>4</b><span class="sev High">High</span><span>Security</span><span>Login-token secret is in the source</span><code>src/config.js:4</code><span class="ok">✓ checked</span></div>
+    <div class="row"><b>6</b><span class="sev High">High</span><span>Security</span><span>Passwords stored as unsalted MD5</span><code>src/auth.js:7</code><span class="ok">✓ checked</span></div>
+    <div class="row"><b>7</b><span class="sev High">High</span><span>Tests</span><span>Only /health is tested</span><code>tests/health.test.js:4</code><span class="ok">✓ checked</span></div>
+    <div class="row"><b>18</b><span class="sev Low">Low</span><span>Performance</span><span>One product query per receipt line</span><code>src/routes/orders.js:12</code><span class="ok">kept, not dropped</span></div>
+    <div class="more" id="more">… 22 findings in total, each with file:line and a fix. Minor ones are listed, never silently dropped.</div>
+  </div>
+
+  <div class="receipt fade" id="receipt">
+    🧾 <b>Mission receipt</b> · 3 goldfish (🧠 1 · ⚙️ 2) · 1 wave · ~93k subagent tokens ·
+    critical claims reproduced · 0 findings dropped · saved: .agents/missions/shopfront-audit/
+  </div>
+
+  <div class="caption fade" id="caption">Illustrated from a real test run of the skill (examples/01-codebase-audit). Timing compressed.</div>
+
+  <div class="end fade" id="end" style="display:none">
+    <div style="font-size:56px">🐘🐟🐟🐟</div>
+    <h1>To me, my agents</h1>
+    <h2>Bigger jobs, done right, for less.</h2>
+    <div class="pills">
+      <span class="pill">💸 right model per task</span>
+      <span class="pill">🔎 claims verified</span>
+      <span class="pill">🧱 missions resume after a crash</span>
+      <span class="pill">🧾 cost receipt</span>
+    </div>
+    <div class="install">
+      <div>/plugin marketplace add Chris-Blesson/to-me-my-agents</div>
+      <div>/plugin install to-me-my-agents@to-me-my-agents</div>
+    </div>
+    <div class="foot">A Claude Code skill · MIT · github.com/Chris-Blesson/to-me-my-agents</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const PROMPT = "to me my agents — audit shopfront-api for security, performance and tests. One prioritised fix list in AUDIT.md";
+
+async function type(el, text, speed = 28) {
+  for (const ch of text) { el.textContent += ch; await wait(speed); }
+}
+async function reveal(nodes, gap) {
+  for (const n of nodes) { n.classList.add('show'); await wait(gap); }
+}
+
+async function run() {
+  $('prompt').classList.add('show');
+  await wait(400);
+  await type($('typed'), PROMPT);
+  await wait(700);
+
+  // the elephant plans
+  $('elephant').classList.add('show');
+  await wait(900);
+  $('elabel').textContent = 'attack plan: 3 compartments, a model for each';
+  await wait(900);
+
+  // goldfish launch in parallel
+  for (const id of ['l1', 'l2', 'l3']) { $(id).classList.add('show'); await wait(220); }
+  await wait(400);
+  for (const id of ['l1', 'l2', 'l3']) $(id).classList.add('swim');
+  $('elabel').textContent = '3 goldfish swimming in parallel';
+  document.querySelectorAll('.bar i').forEach(b => b.style.width = '100%');
+  await Promise.all(['l1', 'l2', 'l3'].map((id, i) =>
+    (async () => { await wait(300 + i * 150);
+      await reveal([...$(id).querySelectorAll('.finds div')], 520 + i * 60);
+      $(id).classList.add('finished'); })()));
+  await wait(700);
+
+  // To me, my agents!
+  $('shout').classList.add('show');
+  $('elabel').textContent = '';
+  await wait(1500);
+  $('shout').classList.remove('show');
+  $('lanes').classList.add('gone');
+  $('elabel').textContent = 'gather · cross-check · verify';
+  await wait(500);
+  $('lanes').style.display = 'none';
+  $('merged').style.display = 'block';
+  await wait(30);
+  $('merged').classList.add('show');
+  const rows = [...document.querySelectorAll('.row')];
+  await reveal(rows, 260);
+  await wait(300);
+  await reveal([...document.querySelectorAll('.ok')], 220);
+  await wait(500);
+  $('receipt').classList.add('show');
+  $('caption').classList.add('show');
+  await wait(4200);
+
+  // end card
+  $('end').style.display = 'flex';
+  await wait(30);
+  $('end').classList.add('show');
+  document.body.dataset.done = '1';
+}
+run();
+</script>
+</body>
+</html>

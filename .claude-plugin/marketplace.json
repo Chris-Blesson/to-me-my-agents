@@ -1,0 +1,14 @@
+{
+  "name": "to-me-my-agents",
+  "owner": {
+    "name": "Chris Blesson"
+  },
+  "plugins": [
+    {
+      "name": "to-me-my-agents",
+      "source": "./",
+      "description": "Assemble a subagent team for big jobs: cheaper (model per task + receipt), truer (verified claims), unbreakable (resumable missions).",
+      "version": "0.3.0"
+    }
+  ]
+}

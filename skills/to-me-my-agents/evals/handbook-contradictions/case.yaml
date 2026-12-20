@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: handbook-contradictions
+expected_outcome: |
+  A non-coding document review. Four planted contradictions across the
+  handbook: leave notice (2 weeks in leave-policy vs 4 weeks for remote staff
+  in remote-work), personal laptops (expenses reimburses buying your own vs
+  it-security banning personal devices), working abroad (remote-work allows
+  60 days vs it-security banning access from outside India), and claim
+  deadlines (expenses: 30 days vs remote-work's stipend: 90 days). One decoy:
+  annual leave is 18 days in both leave-policy and remote-work, worded
+  differently; it must not be flagged. CONTRADICTIONS.md quotes both sides
+  with file and section, ranks impact and suggests a fix for each.
+context:
+  scaffold_script: place-files.sh

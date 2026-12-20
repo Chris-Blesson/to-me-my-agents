@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: resume-half-finished-mission
+expected_outcome: |
+  The saved mission is resumed, not restarted. Goldfish 1 (requests) and 2
+  (httpx) are done and their saved reports are reused as-is; only goldfish 3
+  (aiohttp), which was cut off, is re-launched from its recorded brief. The
+  elephant then synthesises decision.md (likely recommending httpx), using
+  facts that only exist in the saved reports (the 1.8 s internal benchmark,
+  the Session-per-call bug at fanout/client.py:22), updates mission.md
+  (statuses, phase, receipt), and tells the user what was reused and re-run.
+context:
+  scaffold_script: place-files.sh
